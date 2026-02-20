@@ -383,9 +383,9 @@ const updateLineCharts = async ()=>{
         console.log(data);
         // Iterate through data variable and transform object to format recognized by highcharts
         data.forEach(row => {
-            temperature.push({"x": row.timestamp * 1000, "y": parseFloat(row.temperature.toFixed(2)) });
-            heatindex.push({ "x": row.timestamp * 1000,"y": parseFloat(row.heatindex.toFixed(2)) });
-            humidity.push({ "x": row.timestamp * 1000,"y": parseFloat(row.humidity.toFixed(2)) });
+            if(row.temperature != null) temperature.push({"x": row.timestamp * 1000, "y": parseFloat(row.temperature.toFixed(2)) });
+            if(row.heatindex != null) heatindex.push({ "x": row.timestamp * 1000,"y": parseFloat(row.heatindex.toFixed(2)) });
+            if(row.humidity != null) humidity.push({ "x": row.timestamp * 1000,"y": parseFloat(row.humidity.toFixed(2)) });
         });
         // Add data to Temperature and Heat Index chart
         tempHiChart.value.series[0].setData(temperature);
@@ -438,8 +438,8 @@ const updateScatterPlots = async ()=>{
         let graph2 = [];
 
         data.forEach(row => {
-            graph1.push([parseFloat(row.temperature.toFixed(2)),parseFloat(row.heatindex.toFixed(2))])
-            graph2.push([parseFloat(row.humidity.toFixed(2)),parseFloat(row.heatindex.toFixed(2))])
+            if(row.temperature != null && row.heatindex != null) graph1.push([parseFloat(row.temperature.toFixed(2)),parseFloat(row.heatindex.toFixed(2))])
+            if(row.humidity != null && row.heatindex != null) graph2.push([parseFloat(row.humidity.toFixed(2)),parseFloat(row.heatindex.toFixed(2))])
         });
         
         // Add data to Temperature and Heat Index chart
