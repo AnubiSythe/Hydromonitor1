@@ -52,7 +52,7 @@ export const useAppStore =  defineStore('app', ()=>{
         const controller = new AbortController();
         const signal = controller.signal;
         const id = setTimeout(()=>{controller.abort()},60000);
-        const URL = `/api/mmar/temperature/${start}/${end}`;
+        const URL = `/api/climo/temperature_mmar/${start}/${end}`;
         try {
             const response = await fetch(URL,{ method: 'GET', signal: signal });
             if (response.ok){
@@ -84,7 +84,7 @@ export const useAppStore =  defineStore('app', ()=>{
         const controller = new AbortController();
         const signal = controller.signal;
         const id = setTimeout(()=>{controller.abort()},60000);
-        const URL = `/api/mmar/humidity/${start}/${end}`;
+        const URL = `/api/climo/humidity_mmar/${start}/${end}`;
         try {
             const response = await fetch(URL,{ method: 'GET', signal: signal });
             if (response.ok){
@@ -116,7 +116,7 @@ export const useAppStore =  defineStore('app', ()=>{
         const controller = new AbortController();
         const signal = controller.signal;
         const id = setTimeout(()=>{controller.abort()},60000);
-        const URL = `/api/frequency/${variable}/${start}/${end}`;
+        const URL = `/api/climo/frequency/${variable}/${start}/${end}`;
         try {
             const response = await fetch(URL,{ method: 'GET', signal: signal });
             if (response.ok){

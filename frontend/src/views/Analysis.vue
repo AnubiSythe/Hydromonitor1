@@ -380,6 +380,7 @@ const updateLineCharts = async ()=>{
         let temperature = [];
         let heatindex = [];
         let humidity = [];
+        console.log(data);
         // Iterate through data variable and transform object to format recognized by highcharts
         data.forEach(row => {
             temperature.push({"x": row.timestamp * 1000, "y": parseFloat(row.temperature.toFixed(2)) });
@@ -481,7 +482,7 @@ onMounted(()=>{
     setTimeout( ()=>{
         // Subscribe to each topic
         // Mqtt.subscribe("topic1");
-        Mqtt.subscribe("620162206");
+        Mqtt.subscribe("620174440");
     },3000);
 });
 
