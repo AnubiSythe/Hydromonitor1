@@ -57,8 +57,8 @@ static const char* mqtt_server   = "www.yanacreations.com";         // Broker IP
 static uint16_t mqtt_port        = 1883;
 
 // WIFI CREDENTIALS
-const char* ssid       = "Rakoon";     // Add your Wi-Fi ssid
-const char* password   = "i_isARakoon"; // Add your Wi-Fi password 
+const char* ssid       = "MonaConnect";     // Add your Wi-Fi ssid
+const char* password   = ""; // Add your Wi-Fi password 
 
 
 
@@ -103,6 +103,8 @@ double calcHeatIndex(double Temp, double Humid);
 
 // Temporary Variables 
 CRGB ledArray[NUM_LEDS];
+double lastValidT = 0.0;
+double lastValidH = 0.0;
 
 void setup() {
   Serial.begin(115200);  // INIT SERIAL  
@@ -155,8 +157,11 @@ void loop() {
 }
 
 
-
-
+unsigned long getTimeStamp(void) {
+    time_t now;
+    time(&now);
+    return now;
+}
   
 //####################################################################
 //#                          UTIL FUNCTIONS                          #       
@@ -177,31 +182,33 @@ void vUpdate( void * pvParameters )  {
       
     vTaskDelay(3000 / portTICK_PERIOD_MS);  // let DHT stabilize
 
-    for( ;; ) {
-          // #######################################################
-          // ## This function must PUBLISH to topic every second. ##
-          // #######################################################
-   
-          // 1. Read Humidity and save in variable below
-          double h = dht.readHumidity();
-           
-          // 2. Read temperature as Celsius   and save in variable below
-          double t = dht.readTemperature();    
- 
+   for( ;; ) {
 
-          if (isnan(t) || isnan(h)) {
-            Serial.println("❌ DHT read failed");
-          } 
-          else {
-            Serial.print("Temperature: ");
-            Serial.print(t);
-            Serial.println(" °C");
+    double h = dht.readHumidity();
+    double t = dht.readTemperature();
 
-            Serial.print("Humidity: ");
-            Serial.print(h);
-            Serial.println(" %");
+    // If failed OR zero OR unreasonable → use previous values
+    if (isnan(t) || isnan(h) || t == 0 || h == 0) {
+        Serial.println("⚠ Invalid DHT reading — using last valid values");
+
+        t = lastValidT;
+        h = lastValidH;
+    }
+    else {
+        // Save new valid readings
+        lastValidT = t;
+        lastValidH = h;
+
+        Serial.print("Temperature: ");
+        Serial.print(t);
+        Serial.println(" °C");
+
+        Serial.print("Humidity: ");
+        Serial.print(h);
+        Serial.println(" %");
     }
 
+    // Now safe to calculate heat index
     double Tf = convert_Celsius_to_fahrenheit(t);
     double heatIndexF = calcHeatIndex(Tf, h);
     double heatIndex = convert_fahrenheit_to_Celsius(heatIndexF);
@@ -222,49 +229,18 @@ void vUpdate( void * pvParameters )  {
     if (mqtt.connected()) {
         publish(pubtopic, buffer);
     } else {
-      Serial.println("⚠ MQTT not connected");
+        Serial.println("⚠ MQTT not connected");
     }
 
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
+    vTaskDelay(2000 / portTICK_PERIOD_MS);
   }
 }
- 
-
-unsigned long getTimeStamp(void) {
-          // RETURNS 10 DIGIT TIMESTAMP REPRESENTING CURRENT TIME
-          time_t now;         
-          time(&now); // Retrieve time[Timestamp] from system and save to &now variable
-          return now;
-}
-
 
 void callback(char* topic, byte* payload, unsigned int length) {
-  // ############## MQTT CALLBACK  ######################################
-  // RUNS WHENEVER A MESSAGE IS RECEIVED ON A TOPIC SUBSCRIBED TO
-  
-  Serial.printf("\nMessage received : ( topic: %s ) \n",topic ); 
-  char *received = new char[length + 1] {0}; 
-  
-  for (int i = 0; i < length; i++) { 
-    received[i] = (char)payload[i];    
-  }
-
-  // PRINT RECEIVED MESSAGE
-  Serial.printf("Payload : %s \n",received);
-
- 
-  // CONVERT MESSAGE TO JSON
-  JsonDocument doc;
-  DeserializationError error = deserializeJson(doc, received);  
-
-  if (error) {
-    Serial.print("deserializeJson() failed: ");
-    Serial.println(error.c_str());
-    return;
-  }
-
-
   // PROCESS MESSAGE
+  StaticJsonDocument<256> doc;
+  deserializeJson(doc, payload, length);
+  
   const char* type = doc["type"]; 
 
   if (strcmp(type, "controls") == 0){
